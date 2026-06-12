@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpamShield - Analyst Profile</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <!-- Background Grid & Glowing Orbs -->
+    <div class="db-grid-background"></div>
+    <div class="bg-orb orb-electric-cyan"></div>
+    <div class="bg-orb orb-hot-magenta"></div>
+
+    <div class="dashboard-wrapper">
+        <!-- Navigation Header -->
+        <header class="db-header">
+            <div class="logo-area">
+                <a href="{{ url_for('home') }}" class="logo-back-link">
+                    <div class="logo-icon">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div class="logo-text">
+                        <h1>SPAM<span>SHIELD</span></h1>
+                    </div>
+                </a>
+            </div>
+
+            <div class="header-controls">
+                <a href="{{ url_for('home') }}" class="btn btn-secondary-outline">
+                    <i class="fa-solid fa-arrow-left"></i> Security Console
+                </a>
+                <a href="{{ url_for('logout') }}" class="btn btn-danger-outline">
+                    <i class="fa-solid fa-power-off"></i> Logout
+                </a>
+            </div>
+        </header>
+
+        <!-- Profile Grid Layout -->
+        <div class="db-grid profile-grid">
+            
+            <!-- LEFT COLUMN: Profile info & API Sandbox -->
+            <div class="db-col profile-left-col">
+                <!-- User Details Card -->
+                <section class="glass-card user-info-card">
+                    <div class="user-avatar-area">
+                        <div class="user-avatar-glow">
+                            <div class="avatar-circle">
+                                <span id="avatarInitials">A</span>
+                            </div>
+                            <div class="avatar-ring ring-1"></div>
+                            <div class="avatar-ring ring-2"></div>
+                        </div>
+                        <h2 class="user-email-text" id="userEmail">{{ user.email }}</h2>
+                        <span class="user-role-badge"><i class="fa-solid fa-shield-halved"></i> {{ user.role }}</span>
+                        <p class="user-since">Account active since: <span class="mono-font">{{ user.created_at[:10] }}</span></p>
+                    </div>
+                </section>
+
+                <!-- API Key Sandbox Card -->
+                <section class="glass-card api-key-card">
+                    <div class="card-header-bar">
+                        <h3><i class="fa-solid fa-key text-gradient-primary"></i> API Access Credentials</h3>
+                    </div>
+                    <p class="card-subtitle-desc">Integrate SpamShield's real-time security gateway API directly into your custom SMTP mail server rules.</p>
+                    
+                    <div class="credential-box">
+                        <label for="clientIdInput">Client Endpoint ID</label>
+                        <div class="credential-field">
+                            <input type="text" id="clientIdInput" class="mono-font" readonly value="cid_shield_{{ user.id }}_2a8f">
+                            <button class="copy-cred-btn" data-target="clientIdInput" title="Copy Client ID">
+                                <i class="fa-solid fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="credential-box">
+                        <label for="clientSecretInput">API Authentication Secret</label>
+                        <div class="credential-field">
+                            <input type="password" id="clientSecretInput" class="mono-font" readonly value="sk_shield_live_9f2a74c2e881ab7d5f0e9102c">
+                            <button class="toggle-cred-btn" data-target="clientSecretInput" title="Toggle Visibility">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                            <button class="copy-cred-btn" data-target="clientSecretInput" title="Copy Secret">
+                                <i class="fa-solid fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: User Scan Statistics & Activity Feed -->
+            <div class="db-col profile-right-col">
+                <!-- Statistics Card -->
+                <section class="glass-card stats-overview-card">
+                    <div class="card-header-bar">
+                        <h3><i class="fa-solid fa-chart-bar text-gradient-primary"></i> Security Audit Summary</h3>
+                    </div>
+
+                    <div class="profile-stats-grid">
+                        <div class="p-stat-tile">
+                            <span class="p-stat-label"><i class="fa-solid fa-envelope-open-text"></i> Total Audited</span>
+                            <h2 class="p-stat-value mono-font">{{ total_scans }}</h2>
+                        </div>
+                        <div class="p-stat-tile spam-tile">
+                            <span class="p-stat-label"><i class="fa-solid fa-circle-exclamation"></i> Spam Blocked</span>
+                            <h2 class="p-stat-value mono-font text-spam">{{ spam_scans }}</h2>
+                        </div>
+                        <div class="p-stat-tile safe-tile">
+                            <span class="p-stat-label"><i class="fa-solid fa-circle-check"></i> Safe Cleared</span>
+                            <h2 class="p-stat-value mono-font text-safe">{{ safe_scans }}</h2>
+                        </div>
+                        <div class="p-stat-tile ratio-tile">
+                            <span class="p-stat-label"><i class="fa-solid fa-shield"></i> Clean Ratio</span>
+                            <h2 class="p-stat-value mono-font">
+                                {% if total_scans > 0 %}
+                                    {{ ((safe_scans / total_scans) * 100) | round(1) }}%
+                                {% else %}
+                                    100%
+                                {% endif %}
+                            </h2>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Activity Feed Card -->
+                <section class="glass-card activity-feed-card">
+                    <div class="card-header-bar">
+                        <h3><i class="fa-solid fa-history text-gradient-primary"></i> Recent Audit Logs</h3>
+                    </div>
+
+                    <div class="activity-feed-list-wrapper">
+                        {% if recent_activity %}
+                            <table class="activity-feed-table">
+                                <thead>
+                                    <tr>
+                                        <th>Verdict</th>
+                                        <th>Date &amp; Time</th>
+                                        <th>Target Pipeline</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in recent_activity %}
+                                        <tr>
+                                            <td>
+                                                <span class="auth-status-tag {% if item.verdict == 'Spam' %}status-fail{% else %}status-pass{% endif %}">
+                                                    {{ item.verdict }}
+                                                </span>
+                                            </td>
+                                            <td class="mono-font date-cell">{{ item.timestamp }}</td>
+                                            <td class="mono-font path-cell">NLP + Security Gateway</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <div class="history-empty">
+                                <i class="fa-solid fa-inbox"></i>
+                                <p>No recent activity logged in your sandbox session.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="db-footer">
+            <p>SpamShield ML Cybersecurity Dashboard &copy; 2026. Sandbox Session Administrator Portal.</p>
+        </footer>
+    </div>
+
+    <!-- Toast Notifications (Copied keys, etc.) -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Script Page Logic -->
+    <script>
+        // Initials generation
+        const email = document.getElementById('userEmail').textContent.trim();
+        const initials = email.split('@')[0].substring(0, 2).toUpperCase();
+        document.getElementById('avatarInitials').textContent = initials;
+
+        // Toggle Credentials visibility
+        document.querySelectorAll('.toggle-cred-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-target');
+                const input = document.getElementById(targetId);
+                const icon = btn.querySelector('i');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.className = 'fa-solid fa-eye-slash';
+                } else {
+                    input.type = 'password';
+                    icon.className = 'fa-solid fa-eye';
+                }
+            });
+        });
+
+        // Copy Credentials to Clipboard
+        document.querySelectorAll('.copy-cred-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-target');
+                const input = document.getElementById(targetId);
+                navigator.clipboard.writeText(input.value)
+                    .then(() => {
+                        showToast('Copied to clipboard!', 'success');
+                    })
+                    .catch(() => {
+                        showToast('Copy failed.', 'error');
+                    });
+            });
+        });
+
+        // Toast helper
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            let icon = type === 'success' ? '<i class="fa-solid fa-circle-check"></i>' : '<i class="fa-solid fa-circle-exclamation"></i>';
+            toast.innerHTML = `${icon} <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('fade-out');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpamShield - Secure Authentication</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme auth-body">
+    <!-- Background Grid & Glowing Orbs -->
+    <div class="db-grid-background"></div>
+    <div class="bg-orb orb-electric-cyan"></div>
+    <div class="bg-orb orb-hot-magenta"></div>
+
+    <div class="auth-container">
+        <!-- Logo -->
+        <div class="auth-logo">
+            <div class="logo-icon">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h1>SPAM<span>SHIELD</span></h1>
+            <span class="auth-subtitle">AI Security Gateway Portal</span>
+        </div>
+
+        <!-- Glassmorphic Login/Register Card -->
+        <div class="glass-card auth-card">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="db-alert alert-error auth-alert" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if mode == 'register' %}
+                <!-- REGISTRATION FORM -->
+                <div class="auth-header">
+                    <h2>Create Analyst Account</h2>
+                    <p>Register to initialize your security sandbox and API keys.</p>
+                </div>
+
+                <form action="{{ url_for('register') }}" method="POST" class="auth-form">
+                    <div class="form-group">
+                        <label for="regEmail"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                        <input type="email" id="regEmail" name="email" required placeholder="analyst@domain.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regRole"><i class="fa-solid fa-id-card"></i> Analyst Role</label>
+                        <select id="regRole" name="role" required>
+                            <option value="Security Analyst">Security Analyst</option>
+                            <option value="Tier 2 Analyst">Tier 2 Analyst</option>
+                            <option value="Forensics Investigator">Forensics Investigator</option>
+                            <option value="Security Administrator">Security Administrator</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group password-group">
+                        <label for="regPassword"><i class="fa-solid fa-lock"></i> Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="regPassword" name="password" minlength="6" required placeholder="••••••••">
+                            <button type="button" class="toggle-password-btn" aria-label="Toggle Password Visibility">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group password-group">
+                        <label for="regConfirmPassword"><i class="fa-solid fa-lock"></i> Confirm Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="regConfirmPassword" name="confirm_password" minlength="6" required placeholder="••••••••">
+                            <button type="button" class="toggle-password-btn" aria-label="Toggle Password Visibility">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-gradient auth-submit-btn">
+                        <i class="fa-solid fa-user-plus"></i> Initialize Sandbox
+                    </button>
+                </form>
+
+                <div class="auth-footer">
+                    <p>Already have a credentials package? <a href="{{ url_for('login') }}">Access Portal</a></p>
+                </div>
+            {% else %}
+                <!-- LOGIN FORM -->
+                <div class="auth-header">
+                    <h2>Analyst Portal Access</h2>
+                    <p>Enter your credentials to access the AI gateway console.</p>
+                </div>
+
+                <form action="{{ url_for('login') }}" method="POST" class="auth-form">
+                    <div class="form-group">
+                        <label for="loginEmail"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                        <input type="email" id="loginEmail" name="email" required placeholder="analyst@spamshield.ai">
+                    </div>
+
+                    <div class="form-group password-group">
+                        <label for="loginPassword"><i class="fa-solid fa-lock"></i> Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="loginPassword" name="password" required placeholder="••••••••">
+                            <button type="button" class="toggle-password-btn" aria-label="Toggle Password Visibility">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-gradient auth-submit-btn">
+                        <i class="fa-solid fa-key"></i> Authenticate Credentials
+                    </button>
+                </form>
+
+                <!-- Seeded Account Hint -->
+                <div class="demo-account-hint">
+                    <span class="hint-title"><i class="fa-solid fa-info-circle"></i> Default Sandbox Account:</span>
+                    <p>Email: <code>analyst@spamshield.ai</code> | Password: <code>password123</code></p>
+                </div>
+
+                <div class="auth-footer">
+                    <p>New sandbox request? <a href="{{ url_for('register') }}">Create Sandbox Account</a></p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Script File -->
+    <script>
+        // Password visibility togglers
+        document.querySelectorAll('.toggle-password-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const input = btn.previousElementSibling;
+                const icon = btn.querySelector('i');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.className = 'fa-regular fa-eye-slash';
+                } else {
+                    input.type = 'password';
+                    icon.className = 'fa-regular fa-eye';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

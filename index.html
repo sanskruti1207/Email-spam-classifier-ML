@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpamShield - AI Cybersecurity Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="dark-theme">
+    <!-- Background Grid & Glowing Orbs -->
+    <div class="db-grid-background"></div>
+    <div class="bg-orb orb-electric-cyan"></div>
+    <div class="bg-orb orb-hot-magenta"></div>
+    <div class="bg-orb orb-verdict" id="verdictOrb"></div>
+
+    <div class="dashboard-wrapper">
+        <!-- Top Navigation Bar -->
+        <header class="db-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>SPAM<span>SHIELD</span></h1>
+                    <span class="system-status"><i class="fa-solid fa-circle pulse-green"></i> AI Engine Active</span>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                <button id="themeToggleBtn" class="control-btn" aria-label="Toggle Theme" title="Toggle Light/Dark Mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <div class="system-time">
+                    <i class="fa-regular fa-clock"></i> <span id="clockDisplay">12:00 PM</span>
+                </div>
+                <!-- User Profile Dropdown Menu -->
+                <div class="user-dropdown-container" id="userDropdownContainer">
+                    <button class="user-dropdown-btn" id="userDropdownBtn" aria-label="User Menu" title="User Session Menu">
+                        <div class="user-avatar-small">
+                            <i class="fa-solid fa-user-shield"></i>
+                        </div>
+                        <span class="user-email-header">{{ session['user_email'] }}</span>
+                        <i class="fa-solid fa-caret-down dropdown-arrow"></i>
+                    </button>
+                    <div class="user-dropdown-menu hidden" id="userDropdownMenu">
+                        <div class="dropdown-header">
+                            <span class="dropdown-role">{{ session['user_role'] }}</span>
+                        </div>
+                        <hr class="dropdown-divider">
+                        <a href="{{ url_for('profile') }}" class="dropdown-item">
+                            <i class="fa-solid fa-address-card"></i> View Profile
+                        </a>
+                        <a href="{{ url_for('logout') }}" class="dropdown-item item-logout">
+                            <i class="fa-solid fa-power-off"></i> Logout Session
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Content Grid -->
+        <div class="db-grid">
+            
+            <!-- LEFT COLUMN: Input & Quick Demos & History -->
+            <div class="db-col db-left-col">
+                
+                <!-- Message Ingestion card -->
+                <section class="glass-card main-analyzer-card">
+                    <div class="card-header-bar">
+                        <h3><i class="fa-solid fa-terminal text-gradient-primary"></i> Message Ingestion</h3>
+                        <span class="shortcut-pill">Ctrl + Enter</span>
+                    </div>
+
+                    <!-- Error Alert -->
+                    <div id="errorAlert" class="db-alert alert-error hidden" role="alert">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span id="errorAlertMsg">Please enter some text.</span>
+                    </div>
+
+                    <div class="textarea-wrapper">
+                        <textarea 
+                            id="emailInput" 
+                            placeholder="Initializing text analyzer..." 
+                            maxlength="5000"
+                        ></textarea>
+                        
+                        <div class="textarea-metrics">
+                            <span id="charCountDisplay" class="metric-pill"><i class="fa-regular fa-font-awesome"></i> 0 / 5000 chars</span>
+                            <span id="wordCountDisplay" class="metric-pill"><i class="fa-solid fa-paragraph"></i> 0 words</span>
+                            <span id="readTimeDisplay" class="metric-pill"><i class="fa-regular fa-clock"></i> ~0 min read</span>
+                        </div>
+                    </div>
+
+                    <!-- Simulated Email Headers Accordion -->
+                    <div class="headers-accordion">
+                        <button type="button" class="accordion-trigger" id="accordionTrigger">
+                            <span><i class="fa-solid fa-envelope-open-text text-gradient-primary"></i> Simulated SMTP Headers</span>
+                            <i class="fa-solid fa-chevron-down arrow-icon"></i>
+                        </button>
+                        <div class="accordion-content hidden" id="accordionContent">
+                            <div class="header-field">
+                                <label for="senderInput"><i class="fa-solid fa-user-tag"></i> From (Sender Address)</label>
+                                <input type="email" id="senderInput" placeholder="e.g. support@netflix-billing.org">
+                            </div>
+                            <div class="auth-fields-row">
+                                <div class="auth-select-field">
+                                    <label for="spfSelect">SPF</label>
+                                    <select id="spfSelect">
+                                        <option value="NONE">NONE</option>
+                                        <option value="PASS">PASS</option>
+                                        <option value="FAIL">FAIL</option>
+                                    </select>
+                                </div>
+                                <div class="auth-select-field">
+                                    <label for="dkimSelect">DKIM</label>
+                                    <select id="dkimSelect">
+                                        <option value="NONE">NONE</option>
+                                        <option value="PASS">PASS</option>
+                                        <option value="FAIL">FAIL</option>
+                                    </select>
+                                </div>
+                                <div class="auth-select-field">
+                                    <label for="dmarcSelect">DMARC</label>
+                                    <select id="dmarcSelect">
+                                        <option value="NONE">NONE</option>
+                                        <option value="PASS">PASS</option>
+                                        <option value="FAIL">FAIL</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons-row">
+                        <button id="classifyBtn" class="btn btn-primary-gradient">
+                            <i class="fa-solid fa-bolt"></i> Classify Email
+                        </button>
+                        <button id="resetBtn" class="btn btn-circle-reset" title="Reset Ingestion">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                    </div>
+
+                    <!-- Quick Demos Panel -->
+                    <div class="quick-demos-container">
+                        <span class="section-label">QUICK DEMOS</span>
+                        <div class="demo-buttons">
+                            <button class="demo-btn btn-demo-safe" data-demo="safe">
+                                <i class="fa-solid fa-circle-check"></i> Safe 1
+                            </button>
+                            <button class="demo-btn btn-demo-spam" data-demo="spam1">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Spam 2
+                            </button>
+                            <button class="demo-btn btn-demo-spam" data-demo="spam2">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Spam 3
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- History Logs Card -->
+                <section class="glass-card history-card">
+                    <div class="card-header-bar">
+                        <h3><i class="fa-solid fa-clock-rotate-left text-gradient-primary"></i> Analysis History</h3>
+                        <button id="clearHistoryBtn" class="link-btn">Clear Logs</button>
+                    </div>
+                    <div class="history-list-wrapper">
+                        <div id="historyPlaceholder" class="history-empty">
+                            <i class="fa-solid fa-folder-open"></i>
+                            <p>No historical analysis found.</p>
+                        </div>
+                        <ul id="historyList" class="history-list">
+                            <!-- Populated dynamically by JS -->
+                        </ul>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Output Dashboard -->
+            <div class="db-col db-right-col">
+                
+                <!-- System Idle State -->
+                <section id="idleState" class="glass-card idle-card">
+                    <div class="idle-graphic">
+                        <div class="radar-scan">
+                            <div class="radar-sweep-line"></div>
+                            <div class="radar-blip blip-1"></div>
+                            <div class="radar-blip blip-2"></div>
+                        </div>
+                        <i class="fa-solid fa-shield-halved idle-shield"></i>
+                    </div>
+                    <h3>Engine Standby</h3>
+                    <p>Provide email contents in the ingestion terminal to trigger ML spam scanner analysis.</p>
+                </section>
+
+                <!-- Analyzing Loader State -->
+                <section id="analyzingState" class="glass-card analyzing-card hidden">
+                    <div class="scanner-spinner">
+                        <div class="spinner-ring ring-primary"></div>
+                        <div class="spinner-ring ring-secondary"></div>
+                        <div class="spinner-ring ring-tertiary"></div>
+                        <i class="fa-solid fa-brain brain-core"></i>
+                    </div>
+                    <h3>Analyzing Email...</h3>
+                    <p>Executing text tokenization, extracting TF-IDF features, and calculating classification probability weights...</p>
+                </section>
+
+                <!-- Classification Results Dashboard -->
+                <section id="resultDashboard" class="glass-card result-dashboard hidden">
+                    
+                    <!-- Prediction Banner -->
+                    <div id="verdictBanner" class="verdict-banner">
+                        <div id="verdictIcon" class="verdict-icon-glow">
+                            <!-- Icon loaded dynamically -->
+                        </div>
+                        <div class="verdict-titles">
+                            <span class="verdict-tag">System Diagnosis</span>
+                            <h2 id="verdictTitle">Safe Email</h2>
+                            <p id="verdictDescription">Linguistic markers match typical corporate or personal correspondence.</p>
+                        </div>
+                    </div>
+
+                    <!-- Gateway Authentication Audit Status -->
+                    <div class="visual-box gateway-auth-box">
+                        <span class="box-label"><i class="fa-solid fa-network-wired"></i> SMTP Gateway Authentication Audit</span>
+                        <div class="auth-badges-row">
+                            <div class="auth-badge-tile" id="spfVerdictPill">
+                                <span class="auth-label">SPF</span>
+                                <span class="auth-status-tag status-none">NONE</span>
+                            </div>
+                            <div class="auth-badge-tile" id="dkimVerdictPill">
+                                <span class="auth-label">DKIM</span>
+                                <span class="auth-status-tag status-none">NONE</span>
+                            </div>
+                            <div class="auth-badge-tile" id="dmarcVerdictPill">
+                                <span class="auth-label">DMARC</span>
+                                <span class="auth-status-tag status-none">NONE</span>
+                            </div>
+                        </div>
+                        <div id="spoofWarningAlert" class="spoof-warning-alert hidden">
+                            <div class="alert-icon-circle"><i class="fa-solid fa-biohazard"></i></div>
+                            <div class="alert-text">
+                                <h5>Phishing Spoof Alert</h5>
+                                <p id="spoofWarningMsg">Sender address claims to be Netflix but domain fails matching constraints.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gauges and Visualizations -->
+                    <div class="visuals-grid">
+                        
+                        <!-- Circular confidence score gauge -->
+                        <div class="visual-box gauge-box">
+                            <span class="box-label"><i class="fa-solid fa-gauge-high"></i> Confidence Score</span>
+                            <div class="circular-gauge-container">
+                                <svg class="circular-gauge" viewBox="0 0 100 100">
+                                    <circle class="gauge-bg" cx="50" cy="50" r="42" stroke-width="7" fill="transparent"></circle>
+                                    <circle id="gaugeFill" class="gauge-fill" cx="50" cy="50" r="42" stroke-width="7" fill="transparent" stroke-linecap="round"></circle>
+                                </svg>
+                                <div class="gauge-center">
+                                    <span id="gaugeValText" class="gauge-value">0%</span>
+                                    <span class="gauge-lbl">CONFIDENCE</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chart.js Container -->
+                        <div class="visual-box chart-box">
+                            <span class="box-label"><i class="fa-solid fa-chart-pie"></i> Probability Split</span>
+                            <div class="canvas-wrapper">
+                                <canvas id="probabilityChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Suspicious Keywords badges -->
+                    <div class="visual-box keywords-panel">
+                        <span class="box-label"><i class="fa-solid fa-magnifying-glass-chart"></i> Identified Threat Keywords</span>
+                        <div id="keywordsBadges" class="badges-row">
+                            <!-- Badges loaded by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Statistics Tiles Grid -->
+                    <div class="stats-panel-grid">
+                        <div class="stat-tile">
+                            <span class="tile-label"><i class="fa-solid fa-link"></i> Links</span>
+                            <h4 id="statLinksCount" class="mono-font">0</h4>
+                        </div>
+                        <div class="stat-tile">
+                            <span class="tile-label"><i class="fa-solid fa-asterisk"></i> Special Chars</span>
+                            <h4 id="statSpecialCount" class="mono-font">0</h4>
+                        </div>
+                        <div class="stat-tile">
+                            <span class="tile-label"><i class="fa-solid fa-text-width"></i> Words</span>
+                            <h4 id="statWordsCount" class="mono-font">0</h4>
+                        </div>
+                        <div class="stat-tile">
+                            <span class="tile-label"><i class="fa-solid fa-envelope-open-text"></i> Total Length</span>
+                            <h4 id="statCharsCount" class="mono-font">0</h4>
+                        </div>
+                    </div>
+
+
+
+                    <!-- Export action buttons -->
+                    <div class="export-actions-row">
+                        <button id="copyResultBtn" class="btn btn-action btn-copy">
+                            <i class="fa-solid fa-copy"></i> Copy Analysis Results
+                        </button>
+                        <button id="pdfReportBtn" class="btn btn-action btn-pdf">
+                            <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="db-footer">
+            <p>SpamShield ML Cybersecurity Dashboard &copy; 2026. Powered by Flask and scikit-learn Naive Bayes Classifier.</p>
+        </footer>
+    </div>
+
+    <!-- Toast Alerts -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Script File -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
